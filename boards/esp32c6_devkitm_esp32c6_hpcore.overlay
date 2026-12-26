@@ -3,9 +3,8 @@
  * TWAI (Classic CAN) + UART1(RS-485/Modbus RTU)
  *
  * 用法示例：
- *   west build -b esp32c6_devkitm -d build_esp32c6 .
- * 或显式指定核心：
- *   west build -b esp32c6_devkitm/esp32c6/hpcore -d build_esp32c6 .
+ *   west build --sysbuild -b esp32c6_devkitm/esp32c6/hpcore -d build_esp32c6 . -p always \
+ *     -- -DEXTRA_CONF_FILE=boards/esp32c6_devkitm_esp32c6_hpcore.conf
  */
 
 /* TWAI0: Classic CAN，125 kbps，TX=GPIO5, RX=GPIO4 */

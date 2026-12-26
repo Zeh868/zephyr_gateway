@@ -1,3 +1,6 @@
+# MCUboot 也会加载 ZEPHYR_EXTRA_MODULES。CONFIG_MCUBOOT 下不编译网关业务，
+# 避免 bootloader 镜像引入应用侧 Kconfig 与源文件。
+if(NOT CONFIG_MCUBOOT)
 zephyr_library()
 
 zephyr_include_directories(${CMAKE_CURRENT_LIST_DIR}/../../src/gateway)
@@ -76,3 +79,4 @@ zephyr_library_sources_ifdef(
   CONFIG_GATEWAY_WEBSHELL_ENABLE
   ${CMAKE_CURRENT_LIST_DIR}/../../src/gateway/webshell.c
 )
+endif()

@@ -4,9 +4,11 @@ menu "Zephyr gateway (product)"
 
 config ZEPHYR_GATEWAY_BUSINESS
 	bool "Enable gateway business sources under repo src/"
+	depends on !MCUBOOT
 	default y
 	help
 	  Compiles ../src/gateway into the application. Disable to drop product code.
+	  MCUboot 镜像也会加载本模块，必须在 CONFIG_MCUBOOT 下关闭，避免把网关业务编进 bootloader。
 
 config GATEWAY_CAN_ENABLE
 	bool "Enable CAN bus data acquisition module"
