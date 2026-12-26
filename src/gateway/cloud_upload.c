@@ -303,6 +303,25 @@ int cloud_upload_control(int cmd, void *arg)
         k_mutex_unlock(&g_cloud.lock);
         return 0;
     }
+    case CLOUD_CMD_SET_INTERVAL: {
+        uint32_t interval_ms;
+
+        if (arg == NULL)
+        {
+            k_mutex_unlock(&g_cloud.lock);
+            return -EINVAL;
+        }
+        interval_ms = *(uint32_t *)arg;
+        if (interval_ms < CLOUD_UPLOAD_INTERVAL_MIN_MS || interval_ms > CLOUD_UPLOAD_INTERVAL_MAX_MS)
+        {
+            k_mutex_unlock(&g_cloud.lock);
+            return -EINVAL;
+        }
+        g_cloud.upload_interval_ms = interval_ms;
+        k_mutex_unlock(&g_cloud.lock);
+        LOG_INF("上传周期设为 %u ms", interval_ms);
+        return 0;
+    }
     case CLOUD_CMD_FORCE_UPLOAD: {
         /* 强制上传最后一条数据：需持有锁防止与 cloud_on_sensor_data 竞争。
          * force=true 跳过 upload_interval_ms 节流判断，避免复用带节流的
@@ -339,6 +358,11 @@ void cloud_upload_get_stats(uint32_t *success_count, uint32_t *fail_count, uint3
     if (cached_count != NULL)
         *cached_count = g_cloud.cached_count;
     k_mutex_unlock(&g_cloud.lock);
+}
+
+int cloud_upload_set_interval(uint32_t interval_ms)
+{
+    return cloud_upload_control(CLOUD_CMD_SET_INTERVAL, &interval_ms);
 }
 
 /* =============================================================================

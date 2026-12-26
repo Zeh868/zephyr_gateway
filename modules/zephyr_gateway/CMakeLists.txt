@@ -79,4 +79,9 @@ zephyr_library_sources_ifdef(
   CONFIG_GATEWAY_WEBSHELL_ENABLE
   ${CMAKE_CURRENT_LIST_DIR}/../../src/gateway/webshell.c
 )
+
+zephyr_library_sources_ifdef(
+  CONFIG_GATEWAY_UART_JSON_CMD_ENABLE
+  ${CMAKE_CURRENT_LIST_DIR}/../../src/gateway/uart_json_cmd.c
+)
 endif()
