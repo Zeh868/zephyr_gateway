@@ -297,16 +297,4 @@ config GATEWAY_WEBSHELL_ENABLE
 	help
 	  Add gateway-specific shell commands (status, can stats, modbus read, etc.)
 
-config GATEWAY_UART_JSON_CMD_ENABLE
-	bool "Enable console UART JSON command module"
-	depends on ZEPHYR_GATEWAY_BUSINESS
-	depends on SERIAL
-	depends on SHELL
-	depends on SHELL_BACKEND_DUMMY
-	default y
-	help
-	  Receive line-oriented JSON commands on the console UART.
-	  Lines starting with '{' are handled as ping/status/set_interval.
-	  Other lines are forwarded to the dummy shell backend.
-
 endmenu

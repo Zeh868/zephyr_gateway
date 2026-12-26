@@ -6,10 +6,12 @@
  * 订阅 network_manager 的网络事件，网络上线后尝试连接。
  *
  * @author  硬核嵌入式 （china_qzh@163.com）
- * @version 1.0.0
+ * @version 1.0.1
  * @date    2026-12-26
  *
  * 变更记录：
+ *   1.0.1  2026-12-26  在 mqtt_on_command 解析 ping/status/set_interval，结果发到 gateway/resp。
+ *                     按 JSON 键扫描解析，拒绝非法 ms 尾随字符与损坏命令名。
  *   1.0.0  2026-12-26  首版文件头。
  */
 
@@ -26,11 +28,24 @@
 #include <zephyr/net/socket.h>
 #include <zephyr/net/tls_credentials.h>
 #include <zephyr/sys/atomic.h>
+#include <zephyr/sys/printk.h>
 #include <zephyr/sys/util.h>
+
+#include <ctype.h>
+#include <errno.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <zeplod/event_system.h>
 #include <zeplod/module_manager.h>
+
+#if GATEWAY_DATA_SIMULATOR_ENABLE
+#include "data_simulator.h"
+#endif
+#if GATEWAY_CLOUD_UPLOAD_ENABLE
+#include "cloud_provider.h"
+#include "cloud_upload.h"
+#endif
 
 LOG_MODULE_REGISTER(protocol_mqtt, CONFIG_SYS_LOG_LEVEL);
 
@@ -41,9 +56,14 @@ LOG_MODULE_REGISTER(protocol_mqtt, CONFIG_SYS_LOG_LEVEL);
 #define MQTT_THREAD_PRIORITY   GATEWAY_THREAD_PRIORITY_DEFAULT
 #define MQTT_THREAD_STACK_SIZE GATEWAY_THREAD_STACK_SIZE_LARGE
 #define MQTT_RX_BUF_SIZE       256
-#define MQTT_TX_BUF_SIZE       256
+#define MQTT_TX_BUF_SIZE       512
 /** mqtt_on_command() 命令钩子单次接收的最大 payload 字节数（栈上缓冲容量） */
-#define MQTT_CMD_PAYLOAD_MAX   128
+#define MQTT_CMD_PAYLOAD_MAX     128
+#define MQTT_CMD_NAME_MAX        24
+#define MQTT_CMD_RESP_MAX        512
+#define MQTT_CMD_TOPIC_MAX       224
+#define MQTT_CMD_INTERVAL_MIN_MS 1000U
+#define MQTT_CMD_INTERVAL_MAX_MS 60000U
 #define RECONNECT_MIN_MS       GATEWAY_MQTT_RECONNECT_MIN_MS
 #define RECONNECT_MAX_MS       GATEWAY_MQTT_RECONNECT_MAX_MS
 #define BROKER_ADDR_MAX_LEN    64
@@ -139,7 +159,16 @@ static void mqtt_evt_handler(struct mqtt_client* client, const struct mqtt_evt* 
 static int  resolve_broker_addr(struct sockaddr_storage* addr, const char* broker_addr,
                                  uint16_t broker_port);
 static void mqtt_on_command(const char* topic, size_t topic_len,
-                             const uint8_t* payload, size_t payload_len);
+                             const uint8_t* payload, size_t payload_len,
+                             uint32_t original_len);
+static const char* mqtt_cmd_skip_ws(const char* p);
+static const char* mqtt_cmd_find_key(const char* json, const char* key);
+static int  mqtt_cmd_parse_name(const char* json, char* cmd_out, size_t cmd_out_len);
+static int  mqtt_cmd_parse_ms(const char* json, uint32_t* ms_out);
+static const char* mqtt_cmd_module_status_str(const char* module_name);
+static void mqtt_cmd_publish_resp(const char* payload);
+static void mqtt_cmd_reply_error(const char* cmd, const char* reason);
+static void mqtt_cmd_handle_json(const char* json, size_t json_len);
 
 /* =============================================================================
  * 模块接口实现
@@ -516,8 +545,8 @@ static void mqtt_worker_thread(void* p1, void* p2, void* p3)
         case MQTT_STATE_SUBSCRIBED: {
             /* mqtt_input/mqtt_live 访问 g_mqtt.client，与持锁的 protocol_mqtt_publish()
              * 竞争；逐次调用单独加解锁，不整段持锁以免饿死 publish()。mqtt_evt_handler
-             * 在 mqtt_input() 内部同线程同步触发，其中的 mqtt_subscribe() 调用不访问
-             * client_mutex，不会造成死锁。 */
+             * 在 mqtt_input() 内部同线程同步触发。命令回包会再次 lock client_mutex，
+             * 依赖 Zephyr k_mutex 可重入，不能改成非递归锁。 */
             k_mutex_lock(&g_mqtt.client_mutex, K_FOREVER);
             int ret = mqtt_input(&g_mqtt.client);
             k_mutex_unlock(&g_mqtt.client_mutex);
@@ -692,23 +721,453 @@ static void mqtt_publish_state_event(bool connected)
 }
 
 /**
- * @brief MQTT 下行命令分发钩子（扩展点，当前未实现具体命令）
+ * @brief 跳过空白字符
  *
- * @param topic       命令主题字符串（非 NUL 结尾，长度见 topic_len）
- * @param topic_len   主题长度
- * @param payload     命令载荷（最多 MQTT_CMD_PAYLOAD_MAX 字节，超出部分已在
- *                    调用方排空丢弃，不会出现在这里）
- * @param payload_len 载荷实际捕获长度
+ * @param p 输入指针，允许为 NULL
+ * @return 第一个非空白字符位置；p 为 NULL 时返回 NULL
+ */
+static const char* mqtt_cmd_skip_ws(const char* p)
+{
+    if (p == NULL) {
+        return NULL;
+    }
+    while (*p != '\0' && isspace((unsigned char)*p) != 0) {
+        p++;
+    }
+    return p;
+}
+
+/**
+ * @brief 跳过一段 JSON 字符串
  *
- * @note 当前仅记录日志。后续如需支持云端下行控制指令（如远程重启、参数下发），
- *       在此解析 payload（如 JSON）并路由到具体命令处理器。
+ * @param p 指向起始双引号
+ * @return 结束双引号之后的位置；格式非法返回 NULL
+ */
+static const char* mqtt_cmd_skip_string(const char* p)
+{
+    if (p == NULL || *p != '"') {
+        return NULL;
+    }
+
+    p++;
+    while (*p != '\0') {
+        if (*p == '\\') {
+            p++;
+            if (*p == '\0') {
+                return NULL;
+            }
+            p++;
+            continue;
+        }
+        if (*p == '"') {
+            return p + 1;
+        }
+        p++;
+    }
+    return NULL;
+}
+
+/**
+ * @brief 查找 JSON 对象键，返回键名结束后的位置
+ *
+ * 只把后面紧跟 ':' 的字符串当作键，字符串值里的同名文本不会命中。
+ *
+ * @param json JSON 文本，须已 NUL 结尾
+ * @param key  不含引号的键名
+ * @return 键名后第一个字符；未找到返回 NULL
+ */
+static const char* mqtt_cmd_find_key(const char* json, const char* key)
+{
+    const char* p;
+    size_t      key_len;
+
+    if (json == NULL || key == NULL) {
+        return NULL;
+    }
+
+    key_len = strlen(key);
+    p = json;
+    while (*p != '\0') {
+        if (*p == '"') {
+            const char* start = p + 1;
+            const char* after = mqtt_cmd_skip_string(p);
+            const char* q;
+
+            if (after == NULL) {
+                return NULL;
+            }
+            q = mqtt_cmd_skip_ws(after);
+            if (q != NULL && *q == ':') {
+                size_t name_len = (size_t)(after - start - 1U);
+                if (name_len == key_len && memcmp(start, key, key_len) == 0) {
+                    return after;
+                }
+            }
+            p = after;
+            continue;
+        }
+        p++;
+    }
+    return NULL;
+}
+
+/**
+ * @brief 从 JSON 中解析 cmd 字段
+ *
+ * @param json        JSON 文本
+ * @param cmd_out     输出命令名缓冲
+ * @param cmd_out_len 缓冲容量，含 NUL
+ * @return 0 成功；负值失败
+ */
+static int mqtt_cmd_parse_name(const char* json, char* cmd_out, size_t cmd_out_len)
+{
+    const char* p;
+    size_t      i = 0;
+
+    if (cmd_out == NULL || cmd_out_len == 0U) {
+        return -EINVAL;
+    }
+    cmd_out[0] = '\0';
+
+    p = mqtt_cmd_find_key(json, "cmd");
+    if (p == NULL) {
+        return -ENOENT;
+    }
+
+    p = mqtt_cmd_skip_ws(p);
+    if (*p != ':') {
+        return -EINVAL;
+    }
+    p = mqtt_cmd_skip_ws(p + 1);
+    if (*p != '"') {
+        return -EINVAL;
+    }
+    p++;
+
+    while (*p != '\0' && *p != '"' && (i + 1U) < cmd_out_len) {
+        if (*p == '\\' || (unsigned char)*p < 0x20U) {
+            cmd_out[0] = '\0';
+            return -EINVAL;
+        }
+        cmd_out[i] = *p;
+        i++;
+        p++;
+    }
+    cmd_out[i] = '\0';
+
+    if (*p != '"') {
+        cmd_out[0] = '\0';
+        return -EINVAL;
+    }
+    return 0;
+}
+
+/**
+ * @brief 从 JSON 中解析 ms 整数字段
+ *
+ * @param json   JSON 文本
+ * @param ms_out 输出毫秒值
+ * @return 0 成功；-ENOENT 缺字段；-ERANGE 溢出；-EINVAL 非法
+ */
+static int mqtt_cmd_parse_ms(const char* json, uint32_t* ms_out)
+{
+    const char* p;
+    uint32_t    value = 0;
+    bool        has_digit = false;
+
+    if (ms_out == NULL) {
+        return -EINVAL;
+    }
+
+    p = mqtt_cmd_find_key(json, "ms");
+    if (p == NULL) {
+        return -ENOENT;
+    }
+
+    p = mqtt_cmd_skip_ws(p);
+    if (*p != ':') {
+        return -EINVAL;
+    }
+    p = mqtt_cmd_skip_ws(p + 1);
+
+    while (*p >= '0' && *p <= '9') {
+        uint32_t digit = (uint32_t)(*p - '0');
+        if (value > (MQTT_CMD_INTERVAL_MAX_MS / 10U)) {
+            return -ERANGE;
+        }
+        value = (value * 10U) + digit;
+        has_digit = true;
+        p++;
+    }
+
+    if (!has_digit) {
+        return -EINVAL;
+    }
+
+    p = mqtt_cmd_skip_ws(p);
+    if (*p != '\0' && *p != ',' && *p != '}') {
+        return -EINVAL;
+    }
+
+    *ms_out = value;
+    return 0;
+}
+
+/**
+ * @brief 查询模块状态字符串
+ *
+ * @param module_name 模块注册名
+ * @return 状态字符串；未注册返回 "N/A"
+ */
+static const char* mqtt_cmd_module_status_str(const char* module_name)
+{
+    uint32_t      module_id;
+    module_info_t info;
+
+    module_id = module_manager_get_id_by_name(module_name);
+    if (module_id == 0U) {
+        return "N/A";
+    }
+    if (module_manager_get_module_info(module_id, &info) != 0) {
+        return "N/A";
+    }
+
+    switch (info.status) {
+    case MODULE_STATUS_RUNNING:
+        return "RUNNING";
+    case MODULE_STATUS_INITIALIZED:
+        return "INITIALIZED";
+    case MODULE_STATUS_STOPPED:
+        return "STOPPED";
+    case MODULE_STATUS_ERROR:
+        return "ERROR";
+    default:
+        return "UNKNOWN";
+    }
+}
+
+/**
+ * @brief 向 gateway/resp/<client_id> 发布命令应答
+ *
+ * @param payload 以 NUL 结尾的 JSON 应答
+ */
+static void mqtt_cmd_publish_resp(const char* payload)
+{
+    char topic[MQTT_CMD_TOPIC_MAX];
+    int  n;
+    int  ret;
+
+    if (payload == NULL) {
+        return;
+    }
+
+    n = snprintf(topic, sizeof(topic), "gateway/resp/%s", g_mqtt.conn_client_id);
+    if (n < 0 || (size_t)n >= sizeof(topic)) {
+        LOG_ERR("MQTT 应答主题溢出");
+        return;
+    }
+
+    ret = protocol_mqtt_publish(topic, payload, (uint16_t)strlen(payload));
+    if (ret != 0) {
+        LOG_ERR("MQTT 命令应答发布失败: %d", ret);
+    }
+}
+
+/**
+ * @brief 发布 JSON 错误应答
+ *
+ * @param cmd    命令名，空则按 unknown
+ * @param reason 错误原因
+ */
+static void mqtt_cmd_reply_error(const char* cmd, const char* reason)
+{
+    char resp[MQTT_CMD_RESP_MAX];
+    int  n;
+
+    if (cmd == NULL || cmd[0] == '\0') {
+        cmd = "unknown";
+    }
+    if (reason == NULL) {
+        reason = "invalid";
+    }
+
+    n = snprintf(resp, sizeof(resp),
+                 "{\"cmd\":\"%s\",\"result\":\"error\",\"reason\":\"%s\"}",
+                 cmd, reason);
+    if (n < 0 || (size_t)n >= sizeof(resp)) {
+        mqtt_cmd_publish_resp("{\"cmd\":\"unknown\",\"result\":\"error\",\"reason\":\"resp_overflow\"}");
+        return;
+    }
+    mqtt_cmd_publish_resp(resp);
+}
+
+/**
+ * @brief 解析并执行一条 MQTT JSON 命令
+ *
+ * @param json     已 NUL 结尾的 JSON 文本
+ * @param json_len 文本长度，不含 NUL
+ */
+static void mqtt_cmd_handle_json(const char* json, size_t json_len)
+{
+    char     cmd_name[MQTT_CMD_NAME_MAX];
+    char     resp[MQTT_CMD_RESP_MAX];
+    uint32_t ms = 0;
+    int      n;
+    int      ret;
+
+    printk("RX(%u): %s\n", (unsigned int)json_len, json);
+
+    if (mqtt_cmd_parse_name(json, cmd_name, sizeof(cmd_name)) != 0) {
+        mqtt_cmd_reply_error("unknown", "invalid_json");
+        return;
+    }
+
+    if (strcmp(cmd_name, "ping") == 0) {
+        mqtt_cmd_publish_resp("{\"cmd\":\"ping\",\"result\":\"ok\"}");
+        return;
+    }
+
+    if (strcmp(cmd_name, "status") == 0) {
+        const char* mqtt_str = "disabled";
+        uint32_t    upload_ok = 0;
+        uint32_t    upload_fail = 0;
+        uint32_t    cached = 0;
+        const char* provider_name = "";
+        const char* provider_state = "disabled";
+
+#if GATEWAY_CLOUD_UPLOAD_ENABLE
+        uint8_t provider_count;
+#endif
+
+        mqtt_str = protocol_mqtt_is_connected() ? "connected" : "disconnected";
+#if GATEWAY_CLOUD_UPLOAD_ENABLE
+        cloud_upload_get_stats(&upload_ok, &upload_fail, &cached);
+        provider_count = cloud_provider_get_count();
+        if (provider_count > 0U) {
+            const cloud_provider_t* provider = cloud_provider_get_by_index(0);
+            if (provider != NULL) {
+                provider_name = (provider->name != NULL) ? provider->name : "";
+                provider_state = cloud_provider_status_str(provider);
+            }
+        }
+#endif
+        n = snprintf(resp, sizeof(resp),
+                     "{\"cmd\":\"status\",\"mqtt\":\"%s\",\"upload_ok\":%lu,\"upload_fail\":%lu,"
+                     "\"cached\":%lu,\"provider\":\"%s\",\"provider_state\":\"%s\","
+                     "\"modules\":{\"protocol_modbus\":\"%s\",\"network_manager\":\"%s\","
+                     "\"protocol_mqtt\":\"%s\",\"anomaly_detection\":\"%s\",\"cloud_upload\":\"%s\","
+                     "\"offline_cache\":\"%s\",\"data_simulator\":\"%s\"}}",
+                     mqtt_str, (unsigned long)upload_ok, (unsigned long)upload_fail, (unsigned long)cached,
+                     provider_name, provider_state, mqtt_cmd_module_status_str("protocol_modbus"),
+                     mqtt_cmd_module_status_str("network_manager"), mqtt_cmd_module_status_str("protocol_mqtt"),
+                     mqtt_cmd_module_status_str("anomaly_detection"), mqtt_cmd_module_status_str("cloud_upload"),
+                     mqtt_cmd_module_status_str("offline_cache"), mqtt_cmd_module_status_str("data_simulator"));
+        if (n < 0 || (size_t)n >= sizeof(resp)) {
+            mqtt_cmd_reply_error("status", "resp_overflow");
+            return;
+        }
+        mqtt_cmd_publish_resp(resp);
+        return;
+    }
+
+    if (strcmp(cmd_name, "set_interval") == 0) {
+        ret = mqtt_cmd_parse_ms(json, &ms);
+        if (ret == -ERANGE) {
+            mqtt_cmd_reply_error("set_interval", "ms_out_of_range");
+            return;
+        }
+        if (ret == -ENOENT) {
+            mqtt_cmd_reply_error("set_interval", "missing_ms");
+            return;
+        }
+        if (ret != 0) {
+            mqtt_cmd_reply_error("set_interval", "invalid_ms");
+            return;
+        }
+        if (ms < MQTT_CMD_INTERVAL_MIN_MS || ms > MQTT_CMD_INTERVAL_MAX_MS) {
+            mqtt_cmd_reply_error("set_interval", "ms_out_of_range");
+            return;
+        }
+
+#if GATEWAY_DATA_SIMULATOR_ENABLE
+        ret = data_simulator_control(SIM_CMD_SET_INTERVAL, &ms);
+        if (ret != 0) {
+            mqtt_cmd_reply_error("set_interval", "sim_failed");
+            return;
+        }
+#else
+        mqtt_cmd_reply_error("set_interval", "sim_disabled");
+        return;
+#endif
+
+#if GATEWAY_CLOUD_UPLOAD_ENABLE
+        ret = cloud_upload_set_interval(ms);
+        if (ret != 0) {
+            mqtt_cmd_reply_error("set_interval", "upload_failed");
+            return;
+        }
+#endif
+        n = snprintf(resp, sizeof(resp), "{\"cmd\":\"set_interval\",\"result\":\"ok\",\"ms\":%lu}",
+                     (unsigned long)ms);
+        if (n < 0 || (size_t)n >= sizeof(resp)) {
+            mqtt_cmd_reply_error("set_interval", "resp_overflow");
+            return;
+        }
+        mqtt_cmd_publish_resp(resp);
+        return;
+    }
+
+    mqtt_cmd_reply_error(cmd_name, "unknown_cmd");
+}
+
+/**
+ * @brief MQTT 下行命令分发钩子
+ *
+ * @param topic        命令主题字符串（非 NUL 结尾，长度见 topic_len）
+ * @param topic_len    主题长度
+ * @param payload      命令载荷（最多 MQTT_CMD_PAYLOAD_MAX 字节，超出部分已在
+ *                     调用方排空丢弃，不会出现在这里）
+ * @param payload_len  载荷实际捕获长度
+ * @param original_len 原始 PUBLISH 载荷长度
+ *
+ * @note 在 mqtt_input() 回调中同步执行。JSON 回包发布到 gateway/resp/<client_id>。
  */
 static void mqtt_on_command(const char* topic, size_t topic_len,
-                             const uint8_t* payload, size_t payload_len)
+                             const uint8_t* payload, size_t payload_len,
+                             uint32_t original_len)
 {
-    ARG_UNUSED(payload);
-    LOG_INF("MQTT 命令主题 %.*s 载荷 %zu 字节（命令分发未实现，扩展点见 mqtt_on_command）",
-            (int)topic_len, topic, payload_len);
+    char   expect_topic[MQTT_CMD_TOPIC_MAX];
+    char   json[MQTT_CMD_PAYLOAD_MAX + 1U];
+    size_t expect_len;
+    int    n;
+
+    n = snprintf(expect_topic, sizeof(expect_topic), "gateway/cmd/%s", g_mqtt.conn_client_id);
+    if (n < 0 || (size_t)n >= sizeof(expect_topic)) {
+        LOG_ERR("MQTT 命令主题拼装失败");
+        return;
+    }
+    expect_len = (size_t)n;
+    if (topic == NULL || topic_len != expect_len || memcmp(topic, expect_topic, topic_len) != 0) {
+        LOG_INF("MQTT 忽略非命令主题 %.*s", (int)topic_len, topic != NULL ? topic : "");
+        return;
+    }
+
+    if (payload == NULL || payload_len == 0U) {
+        mqtt_cmd_reply_error("unknown", "empty_payload");
+        return;
+    }
+    if (original_len > MQTT_CMD_PAYLOAD_MAX || payload_len > MQTT_CMD_PAYLOAD_MAX) {
+        mqtt_cmd_reply_error("unknown", "payload_too_long");
+        return;
+    }
+    if (payload_len != (size_t)original_len) {
+        mqtt_cmd_reply_error("unknown", "payload_read_failed");
+        return;
+    }
+
+    memcpy(json, payload, payload_len);
+    json[payload_len] = '\0';
+    mqtt_cmd_handle_json(json, payload_len);
 }
 
 /**
@@ -817,7 +1276,8 @@ static void mqtt_evt_handler(struct mqtt_client* client, const struct mqtt_evt* 
         }
 
         mqtt_on_command((const char*)p->message.topic.topic.utf8,
-                         p->message.topic.topic.size, cmd_buf, captured_len);
+                         p->message.topic.topic.size, cmd_buf, captured_len,
+                         payload_len);
 
         /* QoS1 消息需回 PUBACK 确认，否则 broker 会重传 */
         if (p->message.topic.qos == MQTT_QOS_1_AT_LEAST_ONCE) {

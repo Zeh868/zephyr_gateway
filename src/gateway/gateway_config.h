@@ -5,10 +5,11 @@
  * 把 Kconfig 映射为网关模块使能宏、线程默认参数和 SYS_INIT 优先级。
  *
  * @author  硬核嵌入式 （china_qzh@163.com）
- * @version 1.0.1
+ * @version 1.0.2
  * @date    2026-12-26
  *
  * 变更记录：
+ *   1.0.2  2026-12-26  撤回 UART JSON 使能宏与初始化优先级。
  *   1.0.1  2026-12-26  增加 GATEWAY_UART_JSON_CMD_ENABLE 与初始化优先级。
  *   1.0.0  2026-12-26  首版文件头。
  */
@@ -90,12 +91,6 @@ extern "C" {
 #define GATEWAY_WEBSHELL_ENABLE 1
 #else
 #define GATEWAY_WEBSHELL_ENABLE 0
-#endif
-
-#ifdef CONFIG_GATEWAY_UART_JSON_CMD_ENABLE
-#define GATEWAY_UART_JSON_CMD_ENABLE 1
-#else
-#define GATEWAY_UART_JSON_CMD_ENABLE 0
 #endif
 
 #ifdef CONFIG_GATEWAY_DATA_SIMULATOR_ENABLE
@@ -191,8 +186,7 @@ extern "C" {
 #define GATEWAY_INIT_PRIO_CLOUD_UPLOAD    80
 #define GATEWAY_INIT_PRIO_OFFLINE_CACHE   81
 #define GATEWAY_INIT_PRIO_WEBSHELL        82
-#define GATEWAY_INIT_PRIO_UART_JSON_CMD   83
-#define GATEWAY_INIT_PRIO_ENTRY           84
+#define GATEWAY_INIT_PRIO_ENTRY           83
 
 #ifdef __cplusplus
 }

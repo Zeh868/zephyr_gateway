@@ -4,13 +4,14 @@
  *
  * 扩展 framework Shell 服务（Zephyr Shell），注册工业网关专用命令，
  * 通过本地控制台（UART/USB CDC 等 Shell backend）交互执行，非远程通道。
- * MQTT 远程命令通道见 protocol_mqtt.c 的 mqtt_on_command 扩展点，当前未实现。
+ * MQTT JSON 命令由 protocol_mqtt.c 的 mqtt_on_command 解析，不走本地面板。
  *
  * @author  硬核嵌入式 （china_qzh@163.com）
- * @version 1.0.0
+ * @version 1.0.1
  * @date    2026-12-26
  *
  * 变更记录：
+ *   1.0.1  2026-12-26  MQTT JSON 命令改由 protocol_mqtt 解析。
  *   1.0.0  2026-12-26  首版文件头。
  */
 
