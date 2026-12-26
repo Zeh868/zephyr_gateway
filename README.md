@@ -152,7 +152,11 @@ west build --sysbuild -b esp32c6_devkitm/esp32c6/hpcore -d build_esp32c6 . -p al
 ```
 
 `boards/esp32c6_devkitm_esp32c6_hpcore.conf` 开启 `CONFIG_WIFI` / `CONFIG_CONNECTIVITY_BACKEND_WIFI` /
-`CONFIG_PROVISIONING_SHELL` 等，详见文件头注释。ESP32-C6 使用 MCUboot：ROM 从 `0x0` 加载带 SHA-256 摘要的 bootloader，应用镜像在 `0x20000`。
+`CONFIG_PROVISIONING_SHELL` 等，详见文件头注释。公开配置里的 MQTT Broker 为 `broker.emqx.io`。
+本机或局域网 Broker 写在 `boards/esp32c6_mqtt.local.conf`（已被 gitignore，勿提交）；
+可参考 `boards/esp32c6_mqtt.local.conf.example`。使用时把它追加到 `EXTRA_CONF_FILE` 末尾，例如
+`-DEXTRA_CONF_FILE="boards/esp32c6_devkitm_esp32c6_hpcore.conf;boards/esp32c6_mqtt.local.conf"`。
+ESP32-C6 使用 MCUboot：ROM 从 `0x0` 加载带 SHA-256 摘要的 bootloader，应用镜像在 `0x20000`。
 烧录：
 
 ```powershell

@@ -69,3 +69,6 @@ Testing/
 articles/
 zephyr_gateway.code-workspace
 PANEL.md
+
+# 本机 MQTT Broker 地址（勿提交）
+boards/*.local.conf

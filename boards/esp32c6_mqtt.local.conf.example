@@ -1,0 +1,4 @@
+# 复制为 boards/esp32c6_mqtt.local.conf 后填写本机 Broker。
+# 该 local 文件已被 .gitignore 排除，不要提交真实地址。
+# 示例使用 RFC 5737 文档地址，不是真实局域网地址。
+CONFIG_GATEWAY_MQTT_BROKER_ADDR="192.0.2.1"
