@@ -1,9 +1,16 @@
 /**
- * @file offline_cache.c
- * @brief 断网续传本地缓存模块实现
+ * @file    offline_cache.c
+ * @brief   断网续传本地缓存模块实现
  *
  * 订阅 EVENT_TYPE_CLOUD_UPLOAD，网络断开时缓存到 NVS，
  * 网络恢复后批量读取并重新发布。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "offline_cache.h"

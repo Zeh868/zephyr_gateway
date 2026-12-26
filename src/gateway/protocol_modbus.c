@@ -1,10 +1,17 @@
 /**
- * @file protocol_modbus.c
- * @brief Modbus RTU Master 模块实现
+ * @file    protocol_modbus.c
+ * @brief   Modbus RTU Master 模块实现
  *
  * 通过 UART/RS-485 周期性轮询 Modbus 从站，读取保持寄存器，解析为传感器数据格式，
  * 通过 `gateway_sensor_publish()` 发布到 data_bus 通道 "sensor"，
  * 原始寄存器块另通过 `gateway_modbus_raw_publish()` 发布到 "modbus_raw"。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "protocol_modbus.h"

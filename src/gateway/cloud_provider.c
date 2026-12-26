@@ -1,6 +1,15 @@
 /**
- * @file cloud_provider.c
- * @brief 云平台 Provider 注册表实现
+ * @file    cloud_provider.c
+ * @brief   云平台 Provider 注册表实现
+ *
+ * 维护已注册 cloud_provider_t 列表，并向全部 Provider 分发发布请求。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "cloud_provider.h"

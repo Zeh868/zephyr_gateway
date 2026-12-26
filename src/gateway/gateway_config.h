@@ -1,6 +1,16 @@
 /**
- * @file gateway_config.h
- * @brief 工业网关模块公共配置宏
+ * @file    gateway_config.h
+ * @brief   工业网关模块公共配置宏
+ *
+ * 把 Kconfig 映射为网关模块使能宏、线程默认参数和 SYS_INIT 优先级。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.1
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.1  2026-12-26  增加 GATEWAY_UART_JSON_CMD_ENABLE 与初始化优先级。
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef GATEWAY_CONFIG_H

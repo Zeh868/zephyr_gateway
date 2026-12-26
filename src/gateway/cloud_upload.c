@@ -1,9 +1,17 @@
 /**
- * @file cloud_upload.c
- * @brief MQTT 数据上云模块实现
+ * @file    cloud_upload.c
+ * @brief   MQTT 数据上云模块实现
  *
  * 订阅传感器数据和异常事件，格式化为 JSON，通过已注册的 cloud provider 发送。
  * 断网时发布 EVENT_TYPE_CLOUD_UPLOAD 供 offline_cache 存储。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.1
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.1  2026-12-26  增加 cloud_upload_set_interval，上传周期范围 1000–60000 ms。
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "cloud_upload.h"

@@ -1,6 +1,6 @@
 /**
- * @file cloud_aliyun.c
- * @brief 阿里云 IoT 平台 Provider 实现
+ * @file    cloud_aliyun.c
+ * @brief   阿里云 IoT 平台 Provider 实现
  *
  * 对接阿里云物联网平台，支持一机一密认证、Alink JSON 格式、物模型 Topic。
  *
@@ -14,6 +14,13 @@
  * 硬失败（不回退明文 DeviceSecret 密码上网），详见 aliyun_setup_auth()。
  * 参考文档:
  *   - [阿里云 IoT MQTT 一机一密接入](https://help.aliyun.com/zh/iot/developer-reference/device-authentication)
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "cloud_aliyun.h"

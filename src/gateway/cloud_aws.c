@@ -1,6 +1,6 @@
 /**
- * @file cloud_aws.c
- * @brief AWS IoT Core Provider 实现
+ * @file    cloud_aws.c
+ * @brief   AWS IoT Core Provider 实现
  *
  * 对接 AWS IoT Core，支持 X.509 证书认证（双向 TLS）、Device Shadow Topic。
  *
@@ -22,6 +22,13 @@
  *
  * 参考文档:
  *   - https://docs.aws.amazon.com/iot/latest/developerguide/protocols.html
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "cloud_aws.h"

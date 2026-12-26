@@ -1,6 +1,15 @@
 /**
- * @file offline_cache.h
- * @brief 断网续传本地缓存模块
+ * @file    offline_cache.h
+ * @brief   断网续传本地缓存模块
+ *
+ * 声明断网续传缓存模块接口。实现见 offline_cache.c。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef OFFLINE_CACHE_H

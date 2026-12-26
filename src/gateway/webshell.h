@@ -1,6 +1,15 @@
 /**
- * @file webshell.h
- * @brief 远程 Web Shell 基础版模块
+ * @file    webshell.h
+ * @brief   本地 Shell 命令面板模块
+ *
+ * 声明本地 Shell 命令面板模块接口。实现见 webshell.c。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef WEBSHELL_H

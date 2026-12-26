@@ -1,10 +1,17 @@
 /**
- * @file protocol_can.c
- * @brief CAN 总线数据采集模块实现
+ * @file    protocol_can.c
+ * @brief   CAN 总线数据采集模块实现
  *
  * 通过 Zephyr CAN API 接收工业传感器数据帧，解析为标准传感器格式，
  * 通过 `gateway_sensor_publish()` 发布到 data_bus 通道 "sensor"，
  * 原始帧另通过 `gateway_can_raw_publish()` 发布到 "can_raw"。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "protocol_can.h"

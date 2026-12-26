@@ -1,9 +1,16 @@
 /**
- * @file protocol_mqtt.c
- * @brief MQTT 客户端模块实现
+ * @file    protocol_mqtt.c
+ * @brief   MQTT 客户端模块实现
  *
  * 管理 MQTT 会话：broker 解析、连接、重连、心跳、发布。
  * 订阅 network_manager 的网络事件，网络上线后尝试连接。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "protocol_mqtt.h"

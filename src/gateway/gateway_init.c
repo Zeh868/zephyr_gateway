@@ -1,9 +1,16 @@
 /**
- * @file gateway_init.c
- * @brief 工业网关业务入口
+ * @file    gateway_init.c
+ * @brief   工业网关业务入口
  *
  * 通过 SYS_INIT 在应用阶段初始化网关专用事件订阅关系。
  * 所有模块已通过各自的 SYS_INIT 自动注册到模块管理器。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "gateway_events.h"

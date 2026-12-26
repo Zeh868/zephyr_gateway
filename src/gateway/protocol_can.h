@@ -1,6 +1,15 @@
 /**
- * @file protocol_can.h
- * @brief CAN 总线数据采集模块
+ * @file    protocol_can.h
+ * @brief   CAN 总线数据采集模块
+ *
+ * 声明 CAN 采集模块接口。实现见 protocol_can.c。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef PROTOCOL_CAN_H

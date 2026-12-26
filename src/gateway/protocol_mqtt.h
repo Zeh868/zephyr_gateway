@@ -1,9 +1,16 @@
 /**
- * @file protocol_mqtt.h
- * @brief MQTT 客户端模块接口
+ * @file    protocol_mqtt.h
+ * @brief   MQTT 客户端模块接口
  *
  * 管理 MQTT 连接、认证、发布，订阅 network_manager 的网络事件。
  * 支持运行时设置 clientId 和可选 TLS（CONFIG_MQTT_LIB_TLS）。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef PROTOCOL_MQTT_H

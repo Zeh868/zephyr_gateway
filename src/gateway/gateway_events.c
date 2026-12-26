@@ -1,11 +1,18 @@
 /**
- * @file gateway_events.c
- * @brief 工业网关事件 + 数据通道辅助实现
+ * @file    gateway_events.c
+ * @brief   工业网关事件 + 数据通道辅助实现
  *
  * 负责：
  * - data_bus 通道创建（sensor / can_raw / modbus_raw），SYS_INIT 阶段一次性建立
  * - 三类高频数据的 publish helper，封装 data_bus_publish() 与错误码归一
  * - sensor / anomaly 数据的 JSON 序列化与类型名映射
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "gateway_events.h"

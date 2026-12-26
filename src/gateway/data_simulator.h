@@ -1,9 +1,16 @@
 /**
- * @file data_simulator.h
- * @brief 数据模拟生成采集模块头文件
+ * @file    data_simulator.h
+ * @brief   数据模拟生成采集模块头文件
  *
  * 用于功能测试：在没有真实 CAN/Modbus 硬件时，
  * 按配置的基线和波动范围生成随机传感器数据。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef DATA_SIMULATOR_H

@@ -1,12 +1,19 @@
 /**
- * @file cloud_crypto.c
- * @brief 云平台认证加密工具实现
+ * @file    cloud_crypto.c
+ * @brief   云平台认证加密工具实现
  *
  * 使用 mbedtls HMAC/MD 模块计算 HMAC-SHA1 / HMAC-SHA256，
  * 输出小写十六进制字符串，供阿里云/腾讯云一机一密签名使用。
  *
  * @note 整个实现用 CONFIG_MBEDTLS 守护。未启用时各函数返回 -ENOTSUP，
  *       cloud provider 检测到 -ENOTSUP 后回退占位密码并 LOG_WRN 告知。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "cloud_crypto.h"

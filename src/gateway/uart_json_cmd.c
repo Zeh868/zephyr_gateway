@@ -1,9 +1,16 @@
 /**
- * @file uart_json_cmd.c
- * @brief 控制台 UART JSON 命令模块实现
+ * @file    uart_json_cmd.c
+ * @brief   控制台 UART JSON 命令模块实现
  *
  * 按行接收控制台输入。JSON 行支持 ping / status / set_interval；
  * 非 JSON 行转交 dummy shell backend 执行，并把输出回写到 UART。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版：控制台 UART JSON 命令 ping / status / set_interval。
  */
 
 #include <zephyr/device.h>

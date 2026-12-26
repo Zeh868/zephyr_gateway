@@ -1,6 +1,6 @@
 /**
- * @file cloud_crypto.h
- * @brief 云平台认证加密工具接口
+ * @file    cloud_crypto.h
+ * @brief   云平台认证加密工具接口
  *
  * 提供 HMAC-SHA1 / HMAC-SHA256 签名，输出小写十六进制字符串。
  * 用于阿里云（HMAC-SHA1）和腾讯云（HMAC-SHA256）一机一密签名计算。
@@ -8,6 +8,13 @@
  * 依赖 CONFIG_MBEDTLS=y（mbedtls/md.h）。未启用时各函数返回 -ENOTSUP。
  *
  * @note 证书/密钥均为短期内存操作，不做持久化。调用方负责密钥生命周期管理。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef CLOUD_CRYPTO_H

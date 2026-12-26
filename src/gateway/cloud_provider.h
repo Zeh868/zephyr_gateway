@@ -1,10 +1,17 @@
 /**
- * @file cloud_provider.h
- * @brief 云平台 Provider 抽象接口
+ * @file    cloud_provider.h
+ * @brief   云平台 Provider 抽象接口
  *
  * 定义统一的云平台接入接口，支持多云并行。
  * 各云平台模块实现 cloud_provider_t 并注册到 Provider 注册表。
  * cloud_upload 通过 cloud_provider_publish_all() 向所有已注册 Provider 分发数据。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef CLOUD_PROVIDER_H

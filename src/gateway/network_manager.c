@@ -1,9 +1,16 @@
 /**
- * @file network_manager.c
- * @brief 网络链路管理模块实现
+ * @file    network_manager.c
+ * @brief   网络链路管理模块实现
  *
  * 监听默认网络接口状态，发布 EVENT_TYPE_NET_UP / EVENT_TYPE_NET_DOWN。
  * 不处理任何 MQTT 相关逻辑。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "network_manager.h"

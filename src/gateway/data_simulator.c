@@ -1,9 +1,16 @@
 /**
- * @file data_simulator.c
- * @brief 数据模拟生成采集模块实现
+ * @file    data_simulator.c
+ * @brief   数据模拟生成采集模块实现
  *
  * 按配置的基线和波动范围生成随机传感器数据，
  * 通过 data_bus 通道 "sensor" 发布（`gateway_sensor_publish()`），用于功能测试。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "data_simulator.h"

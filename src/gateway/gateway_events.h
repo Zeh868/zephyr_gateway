@@ -1,9 +1,16 @@
 /**
- * @file gateway_events.h
- * @brief 工业网关专用事件类型定义
+ * @file    gateway_events.h
+ * @brief   工业网关专用事件类型定义
  *
  * 定义网关各模块间通信使用的事件类型和数据载荷格式。
  * 事件类型编号范围 100-149（与 framework 预留的 0-99 不冲突）。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef GATEWAY_EVENTS_H

@@ -1,6 +1,6 @@
 /**
- * @file cloud_tencent.c
- * @brief 腾讯云 IoT Hub Provider 实现
+ * @file    cloud_tencent.c
+ * @brief   腾讯云 IoT Hub Provider 实现
  *
  * 对接腾讯云物联网通信平台，支持密钥认证、腾讯云 Topic 格式。
  *
@@ -18,6 +18,13 @@
  * 硬失败（不回退明文 DeviceSecret 密码上网），详见 tencent_setup_auth()。
  * 参考文档:
  *   - [腾讯云 IoT Hub MQTT 接入](https://cloud.tencent.com/document/product/634/32546)
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "cloud_tencent.h"

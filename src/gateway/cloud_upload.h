@@ -1,9 +1,17 @@
 /**
- * @file cloud_upload.h
- * @brief 云数据上传模块
+ * @file    cloud_upload.h
+ * @brief   云数据上传模块
  *
  * 订阅传感器数据和异常事件，格式化为 JSON，通过 cloud_provider 抽象层
  * 向所有已注册的云平台 Provider 分发数据。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.1
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.1  2026-12-26  增加 cloud_upload_set_interval，上传周期范围 1000–60000 ms。
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef CLOUD_UPLOAD_H

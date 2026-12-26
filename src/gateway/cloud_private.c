@@ -1,9 +1,16 @@
 /**
- * @file cloud_private.c
- * @brief 私有 MQTT Broker Provider 实现
+ * @file    cloud_private.c
+ * @brief   私有 MQTT Broker Provider 实现
  *
  * 基于 protocol_mqtt 的通用 MQTT 能力，对接私有/自部署 MQTT Broker。
  * 行为与重构前的 cloud_upload 直接发 MQTT 完全一致。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #include "cloud_private.h"

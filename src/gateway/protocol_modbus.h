@@ -1,6 +1,15 @@
 /**
- * @file protocol_modbus.h
- * @brief Modbus RTU Master 模块
+ * @file    protocol_modbus.h
+ * @brief   Modbus RTU Master 模块
+ *
+ * 声明 Modbus RTU Master 模块接口。实现见 protocol_modbus.c。
+ *
+ * @author  硬核嵌入式 （china_qzh@163.com）
+ * @version 1.0.0
+ * @date    2026-12-26
+ *
+ * 变更记录：
+ *   1.0.0  2026-12-26  首版文件头。
  */
 
 #ifndef PROTOCOL_MODBUS_H
